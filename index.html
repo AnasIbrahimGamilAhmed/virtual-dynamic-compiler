@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Anas Ibrahim">
+    <meta name="copyright" content="© 2026 Anas Ibrahim. All rights reserved.">
+    <meta name="description" content="Virtual Dynamic Compiler - Interactive Postfix Expression Evaluator by Anas Ibrahim">
+    <title>Virtual Dynamic Compiler 🛠️ | By Anas Ibrahim</title>
+    <style>
+        :root {
+            --body-bg: #0b0f19;
+            --card-bg: #131a2c;
+            --card-border: #1e2943;
+            --input-bg: #090d16;
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --primary: #38bdf8;
+            --primary-glow: rgba(56, 189, 248, 0.15);
+            --accent: #f59e0b;
+            --accent-glow: rgba(245, 158, 11, 0.2);
+            --success: #10b981;
+            --purple: #a855f7;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--body-bg);
+            background-image: radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container { width: 100%; max-width: 1240px; display: flex; flex-direction: column; gap: 24px; }
+        header { text-align: center; }
+        header h1 { font-size: 2.4rem; margin: 0; background: linear-gradient(135deg, #fff 30%, var(--primary) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        header p { color: var(--text-muted); margin: 8px 0 0 0; }
+        
+        .dashboard-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 24px; }
+        .card-header-zone { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 14px; margin-bottom: 20px; }
+        .card-title { font-size: 1.15rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        
+        .top-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+        @media (max-width: 950px) { .top-grid { grid-template-columns: 1fr; } }
+
+        .form-group { display: flex; flex-direction: column; gap: 16px; }
+        .input-block { display: flex; flex-direction: column; gap: 8px; }
+        .input-block label { font-size: 0.88rem; color: #94a3b8; }
+        
+        .modern-input { background: var(--input-bg); border: 1px solid var(--card-border); padding: 14px 16px; border-radius: 12px; color: #fff; font-size: 1.05rem; width: 100%; box-sizing: border-box; }
+        .expr-input { font-family: 'Consolas', monospace; direction: ltr; }
+        
+        .ram-container { background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px; display: flex; gap: 12px; flex-wrap: wrap; min-height: 120px; }
+        .ram-chip { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+        .ram-chip span { font-family: monospace; font-weight: bold; color: #94a3b8; }
+        .ram-chip input { width: 55px; background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 6px; color: var(--primary); text-align: center; font-weight: bold; padding: 4px; }
+
+        .btn-primary-big { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); color: #fff; padding: 15px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; width: 100%; margin-top: 10px; transition: transform 0.15s, box-shadow 0.15s, filter 0.15s; font-size: 1.05rem; }
+        .btn-primary-big:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(14, 165, 233, 0.35); filter: brightness(1.1); }
+        .btn-primary-big:active { transform: translateY(0); }
+        
+        .analysis-hub { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; }
+        @media (max-width: 900px) { .analysis-hub { grid-template-columns: 1fr; } }
+        
+        .ribbon-flow-box { background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px; min-height: 70px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; direction: ltr; }
+        .postfix-token { padding: 8px 16px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; font-family: monospace; color: #fff; transition: all 0.3s ease; animation: tokenSlideIn 0.3s ease-out; }
+        .postfix-token.targeted { background: var(--accent); color: #0b0f19; font-weight: bold; transform: scale(1.1); box-shadow: 0 0 12px var(--accent-glow); }
+        .postfix-token.pulled { opacity: 0.3; text-decoration: line-through; transform: scale(0.9); }
+        @keyframes tokenSlideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .live-explain-text { font-size: 0.98rem; line-height: 1.6; color: #cbd5e1; }
+        .stacks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        @media (max-width: 750px) { .stacks-grid { grid-template-columns: 1fr; } }
+
+        .stack-bucket { background: var(--input-bg); border: 2px solid var(--card-border); border-radius: 16px; height: 240px; padding: 16px; display: flex; flex-direction: column-reverse; gap: 8px; overflow-y: auto; }
+        .stack-cell { background: #1e2943; border: 1px solid #2e3d65; padding: 12px; border-radius: 8px; text-align: center; font-family: monospace; font-size: 1.1rem; color: #fff; animation: stackCellIn 0.25s ease-out; }
+        @keyframes stackCellIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+
+        .math-highlight-box { background: #090d16; border-right: 4px solid var(--primary); padding: 12px; border-radius: 8px; font-family: monospace; font-size: 1.3rem; color: var(--primary); text-align: center; direction: ltr; margin: 14px 0; }
+        .badge { padding: 4px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: bold; }
+        .badge-p1 { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+        .badge-p2 { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        
+        .footer-controls { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+        .step-counter { font-size: 0.9rem; color: var(--text-muted); font-family: monospace; background: var(--input-bg); padding: 8px 16px; border-radius: 8px; border: 1px solid var(--card-border); }
+        .step-counter .current { color: var(--primary); font-weight: bold; }
+        .btn-step { background: var(--primary); color: var(--body-bg); padding: 14px 45px; font-size: 1.05rem; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, filter 0.15s; }
+        .btn-step:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35); filter: brightness(1.15); }
+        .btn-step:active:not(:disabled) { transform: translateY(0); }
+        .btn-step:disabled { opacity: 0.2; cursor: not-allowed; }
+        .btn-reset { background: transparent; border: 1px solid var(--card-border); color: var(--text-muted); padding: 14px 30px; font-size: 1rem; border-radius: 12px; cursor: pointer; transition: all 0.2s; display: none; }
+        .btn-reset:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-glow); }
+        .stack-container-wrapper { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 20px; }
+        .ram-chip.ram-updated { animation: ramPulse 0.6s ease; }
+        @keyframes ramPulse { 0% { box-shadow: 0 0 0 0 rgba(56,189,248,0.5); } 50% { box-shadow: 0 0 14px 4px rgba(56,189,248,0.3); } 100% { box-shadow: none; } }
+        .equation-tracker { font-size: 1.4rem; font-family: 'Consolas', monospace; background: #090d16; padding: 12px; border-radius: 8px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; border: 1px solid var(--card-border); }
+        .eq-token { padding: 4px 8px; border-radius: 6px; transition: all 0.3s ease; color: var(--text-main); border: 1px solid transparent; }
+        .eq-token.active { background: var(--accent); color: #0b0f19; transform: scale(1.1); box-shadow: 0 0 10px rgba(245, 158, 11, 0.4); font-weight: bold; }
+        .eq-token.processed { color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>المترجم البرمجي الشامل العبقري 🛠️</h1>
+        <p>محاكاة حركية كاملة مطابقة لسلوك الـ Compilers الحقيقية (C++) لعمليات الإسناد والزيادة اللاحقة</p>
+    </header>
+
+    <div class="dashboard-card top-grid">
+        <div class="form-group">
+            <div class="input-block">
+                <label>المعادلة البرمجية النشطة:</label>
+                <input type="text" id="input-expr" class="modern-input expr-input" value="x += x++ + x" oninput="parseExpressionVariables()">
+            </div>
+        </div>
+
+        <div class="input-block">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label>ذاكرة الـ RAM الحية الحالية:</label>
+                <button class="btn btn-step" style="padding: 4px 12px; font-size:0.85rem;" onclick="addNewVariable()">+ إضافة متغير</button>
+            </div>
+            <div class="ram-container" id="variables-pool-zone"></div>
+        </div>
+
+        <button class="btn btn-primary-big" onclick="resetAndBuildPipeline()">بناء وتجهيز مسار المعالجة الفوري ⚙️</button>
+    </div>
+
+    <div class="dashboard-card analysis-hub">
+        <div id="equation-tracker-container" style="display:none; margin-bottom: 20px; grid-column: 1 / -1;">
+            <div class="card-header-zone" style="border-bottom:none; margin-bottom:5px; padding-bottom:0;">
+                <div class="card-title" style="color:var(--accent);">🔍 تتبع المعادلة:</div>
+            </div>
+            <div class="equation-tracker" id="equation-tracker" dir="ltr"></div>
+        </div>
+        <div>
+            <div class="card-header-zone">
+                <div class="card-title" id="ribbon-title-text">🎬 شريط الـ Postfix التراكمي</div>
+                <span class="badge badge-p1" id="phase-badge">المرحلة 1: التحويل المباشر</span>
+            </div>
+            <div class="ribbon-flow-box" id="main-ribbon-view"></div>
+        </div>
+        
+        <div>
+            <div class="card-header-zone">
+                <div class="card-title" style="color: var(--text-muted);">💡 تحليل المعالج الحالي:</div>
+            </div>
+            <div class="live-explain-text" id="desc-view">اضغط على "الخطوة التالية" لمشاهدة الميكانيكية بالتفصيل خطوة بخطوة.</div>
+        </div>
+    </div>
+
+    <div class="stacks-grid">
+        <div class="stack-container-wrapper">
+            <div class="card-header-zone" style="margin-bottom: 0; border-bottom: none;">
+                <div class="card-title" id="stack1-title">📋 مكدس تحويل العمليات (Operators Stack)</div>
+            </div>
+            <div class="stack-bucket" id="stack1-view"></div>
+        </div>
+
+        <div class="stack-container-wrapper">
+            <div class="card-header-zone" style="margin-bottom: 0; border-bottom: none;">
+                <div class="card-title" id="stack2-title" style="color: var(--success);">📊 مكدس التقييم والحساب الفعلي (Evaluation Stack)</div>
+            </div>
+            <div class="stack-bucket" id="stack2-view"></div>
+        </div>
+    </div>
+
+    <div class="footer-controls">
+        <div class="step-counter" id="step-counter">الخطوة: <span class="current">0</span> / <span id="total-steps">0</span></div>
+        <div style="display:flex; gap:12px;">
+            <button class="btn-reset" id="btn-reset" onclick="resetAndBuildPipeline()">🔄 إعادة تشغيل</button>
+            <button class="btn btn-step" id="btn-next" onclick="processNextStep()">الخطوة التالية &larr;</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==============================
+    // جدول الأولويات الشامل للـ Compiler
+    // ==============================
+    const PRECEDENCE = { 
+        '=': 1, '+=': 1, '-=': 1, '*=': 1, '/=': 1, '%=': 1,
+        '||': 2, '&&': 3, 
+        '==': 4, '!=': 4, 
+        '<': 5, '>': 5, '<=': 5, '>=': 5, 
+        '+': 6, '-': 6, 
+        '*': 7, '/': 7, '%': 7,
+        'u-': 8, 'u+': 8, '!': 8,
+        '++': 9, '--': 9
+    };
+    const RIGHT_ASSOC = new Set(['=', '+=', '-=', '*=', '/=', '%=', 'u-', 'u+', '!']);
+    const ASSIGN_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=']);
+    const UNARY_OPS = new Set(['u-', 'u+', '!']);
+
+    // ==============================
+    // حالة التطبيق
+    // ==============================
+    let rawTokens = [], processedTokens = [], postfixResult = [];
+    let phase1Steps = [], phase2Steps = [];
+    let currentGlobalIdx = 0, totalPhase1 = 0;
+    let trackedVariables = { 'x': 3 };
+    let liveRAM = {};
+    let ribbonCardCount = 0;
+
+    // ==============================
+    // دوال مساعدة
+    // ==============================
+    function isNum(t) { return /^\d+(\.\d+)?$/.test(t); }
+    function isOp(t) { return PRECEDENCE[t] !== undefined; }
+    function isVar(t) { return /^[a-zA-Z_]\w*$/.test(t); }
+    function isAssign(t) { return ASSIGN_OPS.has(t); }
+    function isUnary(t) { return UNARY_OPS.has(t); }
+    function extractVar(t) { return t.replace(/\+\+|--/g, ''); }
+    function isPostInc(t) { return /^[a-zA-Z_]\w*\+\+$/.test(t); }
+    function isPostDec(t) { return /^[a-zA-Z_]\w*--$/.test(t); }
+    function isPreInc(t) { return /^\+\+[a-zA-Z_]\w*$/.test(t); }
+    function isPreDec(t) { return /^--[a-zA-Z_]\w*$/.test(t); }
+
+    // ==============================
+    // محلل الرموز (Tokenizer)
+    // ==============================
+    function tokenize(expr) {
+        const ops = ['||', '&&', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '%=',
+                     '++', '--', '+', '-', '*', '/', '%', '(', ')', '>', '<', '=', '!'];
+        const escaped = ops.map(op => op.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')).join('|');
+        const regex = new RegExp(
+            `([a-zA-Z_]\\w*(?:\\+\\+|--))`     + '|' +   // post inc/dec: x++, x--
+            `((?:\\+\\+|--)[a-zA-Z_]\\w*)`      + '|' +   // pre inc/dec: ++x, --x
+            `(${escaped})`                       + '|' +   // operators
+            `(\\d+\\.\\d+|\\d+)`                 + '|' +   // numbers
+            `([a-zA-Z_]\\w*)`,                             // variables
+            'g'
+        );
+        return (expr.match(regex) || []).map(t => t.trim()).filter(t => t);
+    }
+
+    // تحديد العمليات الأحادية (Unary) تلقائياً
+    function markUnary(tokens) {
+        const result = [];
+        for (let i = 0; i < tokens.length; i++) {
+            const t = tokens[i];
+            const prev = i > 0 ? tokens[i - 1] : null;
+            // يكون - أو + أحادي إذا: بداية التعبير، أو بعد قوس مفتوح، أو بعد عملية أخرى
+            if ((t === '-' || t === '+') && 
+                (prev === null || prev === '(' || isOp(prev))) {
+                result.push(t === '-' ? 'u-' : 'u+');
+            } else {
+                result.push(t);
+            }
+        }
+        return result;
+    }
+
+    // ==============================
+    // إدارة المتغيرات
+    // ==============================
+    function parseExpressionVariables() {
+        syncVariablesData(); // حفظ القيم الحالية أولاً
+        const expr = document.getElementById("input-expr").value;
+        const tokens = tokenize(expr);
+        const vars = new Set();
+        
+        // عرض المتغيرات الموجودة في التعبير فقط
+        tokens.forEach(t => {
+            const v = extractVar(t);
+            if (isVar(v)) vars.add(v);
+        });
+        // إضافة المتغيرات المتتبعة الحالية أيضاً
+        Object.keys(trackedVariables).forEach(v => vars.add(v));
+        renderVariablesPool([...vars].sort());
+
+        // التحديث المباشر لتتبع المعادلة أثناء الكتابة
+        const eqTrackerContainer = document.getElementById("equation-tracker-container");
+        if (eqTrackerContainer) {
+            eqTrackerContainer.style.display = "block";
+            const pTokens = markUnary(tokens);
+            document.getElementById("equation-tracker").innerHTML = pTokens.map((t, i) => `<span id="eq-token-${i}" class="eq-token processed">${t}</span>`).join("");
+        }
+
+        // إيقاف المعالجة السابقة لضمان عدم حدوث تداخل
+        const btnNext = document.getElementById("btn-next");
+        if (btnNext) btnNext.disabled = true;
+        const descView = document.getElementById("desc-view");
+        if (descView) descView.innerHTML = "⚠️ قمت بتعديل المعادلة. يرجى الضغط على زر <strong>بناء وتجهيز مسار المعالجة الفوري ⚙️</strong> باللون الأزرق بالأعلى لتهيئة المترجم.";
+    }
+
+    function renderVariablesPool(varList) {
+        const pool = document.getElementById("variables-pool-zone");
+        pool.innerHTML = "";
+        varList.forEach(v => {
+            const val = trackedVariables[v] !== undefined ? trackedVariables[v] : 0;
+            if (trackedVariables[v] === undefined) trackedVariables[v] = val;
+            pool.innerHTML += `
+                <div class="ram-chip">
+                    <span>${v} =</span>
+                    <input type="text" data-vname="${v}" id="ram-input-${v}" 
+                           value="${val}" oninput="syncVariablesData()">
+                </div>`;
+        });
+    }
+
+    function syncVariablesData() {
+        const pool = document.getElementById("variables-pool-zone");
+        if (!pool) return;
+        pool.querySelectorAll('input').forEach(inp => {
+            const v = inp.dataset.vname;
+            const val = parseFloat(inp.value);
+            trackedVariables[v] = isNaN(val) ? 0 : val;
+        });
+    }
+
+    function addNewVariable() {
+        const vName = prompt("أدخل اسم المتغير الجديد (حروف إنجليزية فقط):");
+        if (vName && /^[a-zA-Z_]\w*$/.test(vName)) {
+            if (trackedVariables[vName] === undefined) {
+                trackedVariables[vName] = 0;
+                renderVariablesPool(Object.keys(trackedVariables).sort());
+            } else {
+                alert("المتغير موجود بالفعل!");
+            }
+        } else if (vName) {
+            alert("اسم متغير غير صالح!");
+        }
+    }
+
+    // ==============================
+    // المرحلة الأولى: التحويل لـ Postfix (Shunting-Yard)
+    // ==============================
+    function generatePhase1() {
+        const opStack = [];
+        const output = [];
+        const steps = [];
+        let localRAM = { ...trackedVariables };
+        let pfIdx = 0;
+
+        function addOutputStep(displayToken, postfixItem, desc, ramUpdate, tokenIdx) {
+            output.push(postfixItem);
+            steps.push({ phase: 1, type: 'OUTPUT', opStack: [...opStack], addedToken: displayToken, postfixIndex: pfIdx, desc: desc, triggerRamUpdate: ramUpdate || null, tokenIdx: tokenIdx });
+            pfIdx++;
+        }
+
+        function addStackStep(desc, tokenIdx) {
+            steps.push({ phase: 1, type: 'STACK', opStack: [...opStack], addedToken: null, postfixIndex: -1, desc: desc, triggerRamUpdate: null, tokenIdx: tokenIdx });
+        }
+
+        for (let i = 0; i < processedTokens.length; i++) {
+            const t = processedTokens[i];
+
+            if (isNum(t)) {
+                addOutputStep(t, t, `قراءة الرقم الثابت [ <strong>${t}</strong> ] وإرساله فوراً إلى شريط الـ Postfix.`, null, i);
+            } else if (isPostInc(t) || isPostDec(t)) {
+                const v = extractVar(t);
+                const oldVal = localRAM[v] !== undefined ? localRAM[v] : 0;
+                const inc = isPostInc(t);
+                addOutputStep(`${t} <span style="font-size:0.75em;color:var(--text-muted);">(قيمته ${oldVal})</span>`, `POSTFIX_VAL:${oldVal}`, `⚡ <strong>عملية لاحقة (${t}):</strong> حجزنا القيمة الحالية (<strong>${oldVal}</strong>) للشريط لأنها عملية <strong>Post</strong>، ثم حدثنا الـ RAM لتصبح <strong>${inc ? oldVal+1 : oldVal-1}</strong>.`, { varName: v, newVal: inc ? oldVal+1 : oldVal-1 }, i);
+                localRAM[v] = inc ? oldVal + 1 : oldVal - 1;
+            } else if (isPreInc(t) || isPreDec(t)) {
+                const v = extractVar(t);
+                const inc = isPreInc(t);
+                localRAM[v] = (localRAM[v] !== undefined ? localRAM[v] : 0) + (inc ? 1 : -1);
+                addOutputStep(`${v} <span style="font-size:0.75em;color:var(--success);">(بـ ${localRAM[v]})</span>`, `VAR:${v}:${localRAM[v]}`, `⚡ <strong>عملية سابقة (${t}):</strong> حدثنا الـ RAM أولاً لتصبح <strong>${localRAM[v]}</strong> وأخذنا هذه القيمة كما هي للـ Postfix.`, { varName: v, newVal: localRAM[v] }, i);
+            } else if (isVar(t)) {
+                const val = localRAM[t] !== undefined ? localRAM[t] : 0;
+                addOutputStep(`${t} <span style="font-size:0.75em;color:var(--success);">(بـ ${val})</span>`, `VAR:${t}:${val}`, `رصد المتغير [ <strong>${t}</strong> ]. قيمته الحالية بالـ RAM وقت قراءته هي (<strong>${val}</strong>) فأخذناها كما هي للـ Postfix.`, null, i);
+            } else if (t === '(') {
+                opStack.push(t);
+                addStackStep(`دفع القوس المفتوح <strong>(</strong> إلى مكدس العمليات.`, i);
+            } else if (t === ')') {
+                while (opStack.length > 0 && opStack[opStack.length - 1] !== '(') {
+                    const op = opStack.pop();
+                    const displayOp = op === 'u-' ? '- (سالب)' : op === 'u+' ? '+ (موجب)' : op;
+                    addOutputStep(displayOp, op, `🔄 تفريغ العملية [ <strong dir="ltr">${displayOp}</strong> ] من المكدس بسبب إغلاق القوس.`, null, i);
+                }
+                if (opStack.length > 0) opStack.pop();
+                addStackStep(`إزالة القوس <strong>(</strong> من المكدس وتصفية الأقواس.`, i);
+            } else if (isOp(t)) {
+                while (opStack.length > 0 && isOp(opStack[opStack.length - 1]) && (RIGHT_ASSOC.has(t) ? PRECEDENCE[opStack[opStack.length - 1]] > PRECEDENCE[t] : PRECEDENCE[opStack[opStack.length - 1]] >= PRECEDENCE[t])) {
+                    const op = opStack.pop();
+                    const displayOp = op === 'u-' ? '- (سالب)' : op === 'u+' ? '+ (موجب)' : op;
+                    addOutputStep(displayOp, op, `🔄 إخراج [ <strong dir="ltr">${displayOp}</strong> ] للـ Postfix لأن أولويتها تسمح لها بالخروج قبل [ <strong dir="ltr">${t === 'u-' ? '- (سالب)' : t}</strong> ].`, null, i);
+                }
+                opStack.push(t);
+                const displayT = t === 'u-' ? '- (سالب)' : t === 'u+' ? '+ (موجب)' : t;
+                addStackStep(`دفع العملية [ <strong dir="ltr">${displayT}</strong> ] إلى المكدس.`, i);
+            }
+        }
+
+        while (opStack.length > 0) {
+            const op = opStack.pop();
+            const displayOp = op === 'u-' ? '- (سالب)' : op === 'u+' ? '+ (موجب)' : op;
+            addOutputStep(displayOp, op, `نهاية المعادلة: تفريغ العملية المتبقية [ <strong dir="ltr">${displayOp}</strong> ] للـ Postfix.`, null, -1);
+        }
+
+        postfixResult = [...output];
+        return steps;
+    }
+
+    // ==============================
+    // المرحلة الثانية: التقييم الحسابي
+    // ==============================
+    function generatePhase2() {
+        const evalStack = [];
+        const steps = [];
+
+        // إعادة تهيئة RAM مع تطبيق تأثيرات inc/dec من المرحلة 1
+        liveRAM = { ...trackedVariables };
+        phase1Steps.forEach(s => {
+            if (s.triggerRamUpdate) {
+                liveRAM[s.triggerRamUpdate.varName] = s.triggerRamUpdate.newVal;
+            }
+        });
+
+        for (let i = 0; i < postfixResult.length; i++) {
+            const item = postfixResult[i];
+            let displayItem = item;
+            if (item.startsWith("VAR:")) displayItem = item.split(":")[1];
+            if (item.startsWith("POSTFIX_VAL:")) displayItem = item.split(":")[1];
+
+            const step = { phase: 2, targetCardIdx: i, item: displayItem, evalStack: [], desc: "", triggerRamUpdate: null };
+
+            if (item.startsWith("POSTFIX_VAL:")) {
+                const v = Number(item.split(":")[1]);
+                evalStack.push({ type: 'CONST', val: v });
+                step.desc = `📥 دفع قيمة الـ Post-increment المحجوزة مسبقاً (<strong>${v}</strong>) للمكدس.`;
+
+            } else if (item.startsWith("VAR:")) {
+                const parts = item.split(":");
+                const vName = parts[1];
+                const snapVal = Number(parts[2]);
+                evalStack.push({ type: 'VAR_REF', name: vName, val: snapVal });
+                step.desc = `📥 جلب المتغير [ <strong>${vName}</strong> ] بقيمته المحجوزة وقت قراءته وهي (<strong>${snapVal}</strong>) ودفعها للمكدس.`;
+
+            } else if (isNum(item)) {
+                evalStack.push({ type: 'CONST', val: Number(item) });
+                step.desc = `📥 دفع الرقم الثابت <strong>${item}</strong> إلى مكدس التقييم.`;
+
+            } else if (isUnary(item)) {
+                // عملية أحادية
+                const obj = evalStack.pop();
+                if (!obj) {
+                    step.desc = `❌ خطأ: لا يوجد عنصر في المكدس للعملية الأحادية [ <span dir="ltr">${item}</span> ].`;
+                    step.evalStack = evalStack.map(el => el.type === 'VAR_REF' ? `${el.name}(=${el.val})` : el.val);
+                    steps.push(step); continue;
+                }
+                const val = obj.val;
+                let res;
+                if (item === 'u-') res = -val;
+                else if (item === 'u+') res = +val;
+                else if (item === '!') res = val ? 0 : 1;
+                else res = val;
+
+                evalStack.push({ type: 'CONST', val: res });
+                const opName = item === 'u-' ? 'سالب (-)' : item === 'u+' ? 'موجب (+)' : 'نفي منطقي (!)';
+                const objName = obj.type === 'VAR_REF' ? `${obj.name} (بـ ${val})` : val;
+                step.desc = `⚙️ <strong>تنفيذ عملية أحادية [ <span dir="ltr">${opName}</span> ]:</strong><br>
+                    • المعامل: <strong>${objName}</strong><br>
+                    <div class="math-highlight-box" dir="ltr">${item === 'u-' ? '-' : item === 'u+' ? '+' : '!'}(${val}) = ${res}</div>`;
+
+            } else {
+                // عملية ثنائية
+                const obj2 = evalStack.pop();
+                const obj1 = evalStack.pop();
+
+                if (!obj1 || !obj2) {
+                    step.desc = `❌ خطأ: عناصر غير كافية في المكدس للعملية [ <span dir="ltr">${item}</span> ].`;
+                    step.evalStack = evalStack.map(el => el.type === 'VAR_REF' ? `${el.name}(=${el.val})` : el.val);
+                    steps.push(step); continue;
+                }
+
+                const v2 = obj2.val;
+                const v1 = obj1.val;
+                let res = 0;
+
+                if (isAssign(item)) {
+                    if (obj1.type !== 'VAR_REF') {
+                        res = v2;
+                        step.desc = `⚙️ <strong>تنفيذ عملية إسناد [ <span dir="ltr">${item}</span> ]:</strong><br>
+                            • المعامل الثاني: <strong>${v2}</strong><br>
+                            <div class="math-highlight-box" dir="ltr">${item} ${v2} = ${res}</div>`;
+                    } else {
+                        const varName = obj1.name;
+                        const cur = liveRAM[varName]; // عمليات الإسناد تقرأ القيمة المحدثة من RAM
+                        switch (item) {
+                            case '=':  res = v2; break;
+                            case '+=': res = cur + v2; break;
+                            case '-=': res = cur - v2; break;
+                            case '*=': res = cur * v2; break;
+                            case '/=': res = v2 !== 0 ? cur / v2 : 0; break;
+                            case '%=': res = v2 !== 0 ? cur % v2 : 0; break;
+                        }
+                        liveRAM[varName] = res;
+                        step.triggerRamUpdate = { varName, newVal: res };
+                        
+                        step.desc = `⚙️ <strong>تنفيذ عملية إسناد [ <span dir="ltr">${item}</span> ]:</strong><br>
+                            • الهدف: <strong>${varName}</strong> (عمليات الإسناد تقرأ القيمة <u>اللحظية المحدثة</u> بالـ RAM وهي <strong>${cur}</strong>)<br>
+                            • القيمة المضافة: <strong>${v2}</strong><br>
+                            <div class="math-highlight-box" dir="ltr">${item === '=' ? `${varName} = ${v2}` : `${cur} ${item} ${v2} = ${res}`}</div>`;
+                    }
+                    evalStack.push({ type: 'CONST', val: res });
+                } else {
+                    res = applyBinaryOp(item, v1, v2);
+                    evalStack.push({ type: 'CONST', val: res });
+
+                    const name1 = obj1.type === 'VAR_REF' ? `${obj1.name} (بـ ${v1})` : v1;
+                    const name2 = obj2.type === 'VAR_REF' ? `${obj2.name} (بـ ${v2})` : v2;
+
+                    step.desc = `⚙️ <strong>تنفيذ عملية [ <span dir="ltr">${item}</span> ]:</strong><br>
+                        • المعامل الأول: <strong><span dir="ltr">${name1}</span></strong><br>
+                        • المعامل الثاني: <strong><span dir="ltr">${name2}</span></strong><br>
+                        <div class="math-highlight-box" dir="ltr">${v1} ${item} ${v2} = ${res}</div>`;
+                }
+
+            }
+
+            step.evalStack = evalStack.map(el => el.type === 'VAR_REF' ? `${el.name} (=${el.val})` : el.val);
+            steps.push(step);
+        }
+        return steps;
+    }
+
+    function applyBinaryOp(op, a, b) {
+        switch (op) {
+            case '+':  return a + b;
+            case '-':  return a - b;
+            case '*':  return a * b;
+            case '/':  return b !== 0 ? a / b : 0;
+            case '%':  return b !== 0 ? a % b : 0;
+            case '==': return (a === b) ? 1 : 0;
+            case '!=': return (a !== b) ? 1 : 0;
+            case '<':  return (a < b) ? 1 : 0;
+            case '>':  return (a > b) ? 1 : 0;
+            case '<=': return (a <= b) ? 1 : 0;
+            case '>=': return (a >= b) ? 1 : 0;
+            case '&&': return (a && b) ? 1 : 0;
+            case '||': return (a || b) ? 1 : 0;
+            default:   return 0;
+        }
+    }
+
+    // ==============================
+    // واجهة المستخدم
+    // ==============================
+    function resetAndBuildPipeline() {
+        syncVariablesData();
+        const expr = document.getElementById("input-expr").value.trim();
+        if (!expr) {
+            document.getElementById("desc-view").innerHTML = "⚠️ الرجاء إدخال تعبير برمجي صالح.";
+            return;
+        }
+
+        rawTokens = tokenize(expr);
+        processedTokens = markUnary(rawTokens);
+
+        if (processedTokens.length === 0) {
+            document.getElementById("desc-view").innerHTML = "⚠️ لم يتم التعرف على أي رموز. تأكد من صحة التعبير.";
+            return;
+        }
+
+        document.getElementById("equation-tracker-container").style.display = "block";
+        document.getElementById("equation-tracker").innerHTML = processedTokens.map((t, i) => `<span id="eq-token-${i}" class="eq-token">${t}</span>`).join("");
+
+        phase1Steps = generatePhase1();
+        phase2Steps = generatePhase2();
+        currentGlobalIdx = 0;
+        totalPhase1 = phase1Steps.length;
+        ribbonCardCount = 0;
+        const totalSteps = totalPhase1 + phase2Steps.length;
+
+        document.getElementById("btn-next").disabled = false;
+        document.getElementById("btn-reset").style.display = "none";
+        document.getElementById("main-ribbon-view").innerHTML = "";
+        document.getElementById("ribbon-title-text").textContent = "🎬 شريط الـ Postfix التراكمي";
+        document.getElementById("phase-badge").textContent = "المرحلة 1: التحويل المباشر";
+        document.getElementById("phase-badge").className = "badge badge-p1";
+        document.getElementById("stack1-view").innerHTML = "";
+        document.getElementById("stack2-view").innerHTML = '<div style="color:var(--text-muted); margin:auto; font-style:italic;">في انتظار انتهاء المرحلة الأولى...</div>';
+        document.getElementById("desc-view").innerHTML = `تم تجهيز المسار بنجاح! (<strong>${postfixResult.length}</strong> رمز في الـ Postfix) اضغط <strong>الخطوة التالية</strong> للتتبع حركياً بمحاكاة الـ Compiler.`;
+        updateStepCounter(0, totalSteps);
+        renderVariablesPool(Object.keys(trackedVariables).sort());
+    }
+
+    function processNextStep() {
+        const totalSteps = totalPhase1 + phase2Steps.length;
+        if (currentGlobalIdx >= totalSteps) return;
+
+        if (currentGlobalIdx < totalPhase1) {
+            // المرحلة الأولى
+            const step = phase1Steps[currentGlobalIdx];
+            const ribbon = document.getElementById("main-ribbon-view");
+
+            // تسليط الضوء على المعادلة
+            document.querySelectorAll('.eq-token').forEach((el, idx) => {
+                if (idx === step.tokenIdx) {
+                    el.classList.add('active');
+                    el.classList.remove('processed');
+                } else if (idx < step.tokenIdx || step.tokenIdx === -1) {
+                    el.classList.remove('active');
+                    el.classList.add('processed');
+                } else {
+                    el.classList.remove('active', 'processed');
+                }
+            });
+
+            if (step.triggerRamUpdate) {
+                animateRamUpdate(step.triggerRamUpdate.varName, step.triggerRamUpdate.newVal);
+            }
+
+            // عرض مكدس العمليات
+            document.getElementById("stack1-view").innerHTML = 
+                step.opStack.map(o => {
+                    const d = o === 'u-' ? '-(سالب)' : o === 'u+' ? '+(موجب)' : o;
+                    return `<div class="stack-cell" dir="ltr">${d}</div>`;
+                }).join("");
+
+            // إضافة بطاقة في الشريط إذا هناك إضافة للـ Postfix
+            if (step.addedToken) {
+                ribbon.innerHTML += `<div class="postfix-token" dir="ltr" id="card-fx-${step.postfixIndex}">${step.addedToken}</div>`;
+            }
+
+            document.getElementById("desc-view").innerHTML = step.desc;
+            updateStepCounter(currentGlobalIdx + 1, totalSteps);
+        } else {
+            // المرحلة الثانية
+            const p2Idx = currentGlobalIdx - totalPhase1;
+            const step = phase2Steps[p2Idx];
+
+            if (p2Idx === 0) {
+                document.getElementById("ribbon-title-text").textContent = "🎬 استهلاك شريط الـ Postfix النهائي";
+                document.getElementById("phase-badge").textContent = "المرحلة 2: الحساب والتقييم";
+                document.getElementById("phase-badge").className = "badge badge-p2";
+            }
+
+            if (step.triggerRamUpdate) {
+                animateRamUpdate(step.triggerRamUpdate.varName, step.triggerRamUpdate.newVal);
+            }
+
+            // تمييز البطاقة الحالية
+            document.querySelectorAll('.postfix-token').forEach(c => c.classList.remove('targeted'));
+            const targetCard = document.getElementById(`card-fx-${step.targetCardIdx}`);
+            if (targetCard) {
+                targetCard.classList.add('targeted');
+                setTimeout(() => targetCard.classList.add('pulled'), 200);
+            }
+
+            const displayItem = step.item === 'u-' ? '-(سالب)' : step.item === 'u+' ? '+(موجب)' : step.item;
+            document.getElementById("stack1-view").innerHTML = 
+                `<div class="stack-cell" dir="ltr" style="background:var(--accent); color:#0b0f19; font-weight:bold;">${displayItem}</div>`;
+            document.getElementById("stack2-view").innerHTML = 
+                step.evalStack.map(val => 
+                    `<div class="stack-cell" dir="ltr" style="border-color:var(--success); color:#34d399; background:#090d16;">${val}</div>`
+                ).join("");
+            document.getElementById("desc-view").innerHTML = step.desc;
+            updateStepCounter(currentGlobalIdx + 1, totalSteps);
+
+            if (p2Idx === phase2Steps.length - 1) {
+                document.getElementById("btn-next").disabled = true;
+                document.getElementById("btn-reset").style.display = "inline-block";
+                let finalVals = Object.entries(liveRAM).map(([k,v]) => `${k} = ${v}`).join('، ');
+                document.getElementById("desc-view").innerHTML += `<br><strong style="color:var(--success); font-size:1.05rem;">✓ اكتملت العملية تماماً! القيم النهائية المسجلة بالـ RAM هي: ${finalVals}</strong>`;
+            }
+        }
+        currentGlobalIdx++;
+    }
+
+    function updateStepCounter(current, total) {
+        let counter = document.getElementById("step-counter");
+        counter.querySelector('.current').textContent = current;
+        document.getElementById('total-steps').textContent = total;
+    }
+
+    function animateRamUpdate(varName, newVal) {
+        let inputElement = document.getElementById(`ram-input-${varName}`);
+        if (inputElement) {
+            inputElement.value = newVal;
+            let chip = inputElement.closest('.ram-chip');
+            if (chip) {
+                chip.classList.remove('ram-updated');
+                void chip.offsetWidth; // force reflow
+                chip.classList.add('ram-updated');
+            }
+        }
+    }
+
+    parseExpressionVariables();
+    resetAndBuildPipeline();
+
+    // ==============================
+    // حماية الكود - © Anas Ibrahim 2026
+    // ==============================
+    (function() {
+        // منع الضغط بزر الفأرة الأيمن (Right-Click)
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // منع اختصارات لوحة المفاتيح لعرض الكود
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+U (View Source)
+            if (e.ctrlKey && e.key === 'u') { e.preventDefault(); return false; }
+            // Ctrl+Shift+I (DevTools)
+            if (e.ctrlKey && e.shiftKey && e.key === 'I') { e.preventDefault(); return false; }
+            // Ctrl+Shift+J (Console)
+            if (e.ctrlKey && e.shiftKey && e.key === 'J') { e.preventDefault(); return false; }
+            // Ctrl+Shift+C (Inspect Element)
+            if (e.ctrlKey && e.shiftKey && e.key === 'C') { e.preventDefault(); return false; }
+            // F12 (DevTools)
+            if (e.key === 'F12') { e.preventDefault(); return false; }
+            // Ctrl+S (Save Page)
+            if (e.ctrlKey && e.key === 's') { e.preventDefault(); return false; }
+        });
+
+        // منع السحب والإفلات (Drag)
+        document.addEventListener('dragstart', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // منع نسخ النص (ما عدا حقول الإدخال)
+        document.addEventListener('copy', function(e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // منع تحديد النص بالكامل (ما عدا حقول الإدخال)
+        document.addEventListener('selectstart', function(e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // رسالة في الـ Console
+        console.log('%c⛔ هذا المشروع محمي بحقوق الملكية الفكرية - \u00a9 2026 Anas Ibrahim', 'color: red; font-size: 20px; font-weight: bold;');
+        console.log('%cأي محاولة لنسخ أو إعادة استخدام هذا الكود بدون إذن ممنوعة قانونياً.', 'color: orange; font-size: 14px;');
+    })();
+</script>
+</body>
+</html>
